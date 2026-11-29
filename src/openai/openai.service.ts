@@ -213,33 +213,34 @@ successful-HTTP error page.
 
       answers = jevResponse.answers;
 
+      const jevOutput = {
+        isMainProductPage: {
+          boolean: answers.isMainProductPage.noul >= threshold,
+          score: answers.isMainProductPage.noul,
+        },
+        isNamedProduct: {
+          boolean: answers.isNamedProduct.noul >= threshold,
+          score: answers.isNamedProduct.noul,
+        },
+        packagingTypeMatch: {
+          boolean: answers.packagingTypeMatch.noul >= threshold,
+          score: answers.packagingTypeMatch.noul,
+        },
+        editionMatch: {
+          boolean: answers.editionMatch.noul >= threshold,
+          score: answers.editionMatch.noul,
+        },
+        websiteUrl: specificUrl,
+        productName,
+        content,
+      };
+
       if (
         answers.isMainProductPage.noul <= threshold ||
         answers.isNamedProduct.noul <= threshold ||
         answers.packagingTypeMatch.noul <= threshold ||
         answers.editionMatch.noul <= threshold
       ) {
-        const errorObject = {
-          isMainProductPage: {
-            boolean: answers.isMainProductPage.noul >= threshold,
-            score: answers.isMainProductPage.noul,
-          },
-          isNamedProduct: {
-            boolean: answers.isNamedProduct.noul >= threshold,
-            score: answers.isNamedProduct.noul,
-          },
-          packagingTypeMatch: {
-            boolean: answers.packagingTypeMatch.noul >= threshold,
-            score: answers.packagingTypeMatch.noul,
-          },
-          editionMatch: {
-            boolean: answers.editionMatch.noul >= threshold,
-            score: answers.editionMatch.noul,
-          },
-          websiteUrl: specificUrl,
-          productName,
-          content,
-        };
         const host = new URL(specificUrl).hostname;
 
         Sentry.captureEvent({
@@ -247,12 +248,12 @@ successful-HTTP error page.
           level: 'warning',
           tags: { module: 'openai', shop: host, url: specificUrl },
           fingerprint: ['not_the_product', host],
-          extra: errorObject,
+          extra: jevOutput,
         });
 
-        throw new Error('not_the_product', {
-          cause: errorObject,
-        });
+        // throw new Error('not_the_product', {
+        //   cause: jevOutput,
+        // });
       }
 
       try {
@@ -282,6 +283,26 @@ successful-HTTP error page.
 
               Page content:
               ${content}
+
+              For Analysis, Jev a decision engine gave us the following
+              ${{
+                isMainProductPage: {
+                  boolean: answers.isMainProductPage.noul >= threshold,
+                  score: answers.isMainProductPage.noul,
+                },
+                isNamedProduct: {
+                  boolean: answers.isNamedProduct.noul >= threshold,
+                  score: answers.isNamedProduct.noul,
+                },
+                packagingTypeMatch: {
+                  boolean: answers.packagingTypeMatch.noul >= threshold,
+                  score: answers.packagingTypeMatch.noul,
+                },
+                editionMatch: {
+                  boolean: answers.editionMatch.noul >= threshold,
+                  score: answers.editionMatch.noul,
+                },
+              }}
 
               Return only valid JSON matching this shape:
 
