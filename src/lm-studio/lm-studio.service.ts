@@ -59,6 +59,16 @@ export class LmStudioService {
 
     this.logger.log(`princeInRange = ${priceInRange}`);
 
+    const { scores } = answer;
+    const {
+      isMainProductPage,
+      isNamedProduct,
+      packagingTypeMatch,
+      editionMatch,
+    } = scores;
+
+    const ban = 0.2;
+
     if (
       answer?.isNamedProduct === true &&
       answer?.packagingTypeMatch === true &&
@@ -98,7 +108,18 @@ export class LmStudioService {
         },
         createProcessDto,
       );
-    } else {
+    }
+
+    // else if (
+    //   isMainProductPage <= ban ||
+    //   isNamedProduct <= ban ||
+    //   packagingTypeMatch <= ban ||
+    //   editionMatch <= ban
+    // ) {
+    //   // blacklist now
+
+    // }
+    else {
       this.logger.log('Sending to candidatePageDiscoverySend');
       await this.utilsService.candidatePageDiscoverySend(
         {

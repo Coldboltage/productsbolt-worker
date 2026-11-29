@@ -23,6 +23,12 @@ export interface ProductInStockWithAnalysis {
   hasMixedSignals: boolean;
   hasMixedSignalsExplain: string;
   soft404: boolean;
+  scores: {
+    isMainProductPage: number;
+    isNamedProduct: number;
+    packagingTypeMatch: number;
+    editionMatch: number;
+  };
 }
 
 export interface ProductInStockWithAnalysisStripped {

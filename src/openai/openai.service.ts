@@ -60,12 +60,12 @@ export class OpenaiService {
 
     const questions = {
       isNamedProduct: noul(
-        `
-    Is the page's primary sellable product the same logical product as the target?
-
-    Product identity includes game/manufacturer, set/edition,
-    product line, language and identity-defining variant.
-  `.trim(),
+        'Does the page name the same product as target.productName?',
+        {
+          true: 'Same game, set and product line, in the same language. Differences in naming style, quantity wording, abbreviations or extra descriptive words do not matter.',
+          false:
+            'A different set, product line, language or product, including a listing in a non-target language such as Japanese.',
+        },
       ),
 
       packagingTypeMatch: noul(
@@ -73,14 +73,14 @@ export class OpenaiService {
 Does the page's primary unit of sale match target.type?
 
 Unit of sale is what the customer receives when purchasing quantity 1.
-Use page.title, page.url and page.content as evidence.
+Use page.title and page.content as evidence.
 Display is equivalent to Box when it represents a sealed booster display.
 A Box containing Packs is still a Box; describing its contents does not make it a Pack.
 Pack, Box, Case, Bundle, Deck, Tin, Binder, Scene Box and Board Game are different units of sale.
 Ignore related, similar or recommended products in page.content.
 `.trim(),
         {
-          true: 'The page states a unit of sale matching target.type, or states none and nothing contradicts target.type',
+          true: "The page's primary product is identified in page.title or page.content, and that product's stated unit of sale matches target.type",
           false:
             "The page's primary product is clearly a different unit of sale from target.type",
         },
@@ -185,6 +185,7 @@ successful-HTTP error page.
       readonly isCorrectProduct: NoulResponse;
     };
     const threshold = 0.7;
+    // const banThreshold = 0.2;
 
     try {
       jevResponse = await jevClient.systemOne({
@@ -197,7 +198,7 @@ successful-HTTP error page.
           page: {
             title,
             content,
-            url: specificUrl,
+            // url: specificUrl,
           },
         },
         questions: questions,
@@ -241,12 +242,11 @@ successful-HTTP error page.
         };
         const host = new URL(specificUrl).hostname;
 
-        Sentry.captureMessage('not_the_product', {
+        Sentry.captureEvent({
+          message: `not_the_product: ${host}`,
           level: 'warning',
-          tags: {
-            module: 'openai',
-          },
-          fingerprint: [host],
+          tags: { module: 'openai', shop: host, url: specificUrl },
+          fingerprint: ['not_the_product', host],
           extra: errorObject,
         });
 
@@ -406,6 +406,12 @@ successful-HTTP error page.
       hasMixedSignals: answers.hasMixedSignals.noul >= threshold,
       hasMixedSignalsExplain: `Confidence: ${answers.hasMixedSignals.noul}`,
       soft404: answers.soft404.noul >= threshold,
+      scores: {
+        isMainProductPage: answers.isMainProductPage.noul,
+        isNamedProduct: answers.isNamedProduct.noul,
+        packagingTypeMatch: answers.packagingTypeMatch.noul,
+        editionMatch: answers.editionMatch.noul,
+      },
     };
   };
 
@@ -465,10 +471,12 @@ successful-HTTP error page.
         },
       ),
       isNamedProduct: noul(
-        `
-    Is the page's primary sellable product the same logical product as the productName?
-
-  `.trim(),
+        'Is the main product on productPage the same product as productName?',
+        {
+          true: 'The main product is the same game, set and product line as productName. Differences in naming style, word order, abbreviations, quantity wording or extra descriptive words do not matter.',
+          false:
+            'The main product is a different set, product line or product from productName.',
+        },
       ),
     };
 
@@ -487,6 +495,16 @@ successful-HTTP error page.
     const PRICE_THRESHOLD = 0.7;
     const { priceMatches, isPurchasable, inStock, isNamedProduct } =
       jevResponse.answers;
+
+    this.logger.log({
+      score: isNamedProduct.noul,
+      name: productName,
+    });
+
+    this.logger.error({
+      score: isNamedProduct.noul,
+      name: productName,
+    });
 
     if (isNamedProduct.noul <= threshold) {
       return {
