@@ -936,7 +936,7 @@ export class ProcessService implements OnModuleInit {
       soft404: false,
       inStock: false,
       price: 0,
-      isNamedProduct: false,
+      isNamedProduct: true,
     };
 
     // The information has been grabbed elsewhere, allText just needs to be parsed either directly or ai
