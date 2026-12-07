@@ -53,10 +53,17 @@ export class OpenaiService {
     }
     // openai.baseURL = `http://${process.env.LOCAL_LMM_URL}:1234/v1`;
 
-    const jevClient = new TypeSafeClient({
-      baseURL: process.env.LOCAL_LMM_URL_JEV ?? '',
-      apiKey: process.env.COMMAND_CODE_KEY ?? '',
-    });
+    const jevClient = new TypeSafeClient(
+      process.env.LOCAL_JEV_ROUTER === 'commandcode'
+        ? {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_COMMANDCODE ?? '',
+            apiKey: process.env.COMMAND_CODE_KEY ?? '',
+          }
+        : {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_OPENROUTER ?? '',
+            apiKey: process.env.OPEN_ROUTER_KEY ?? '',
+          },
+    );
 
     const questions = {
       isNamedProduct: noul(
@@ -202,7 +209,10 @@ successful-HTTP error page.
           },
         },
         questions: questions,
-        model: 'typesafe/jev-1.14.0',
+        model:
+          process.env.LOCAL_JEV_ROUTER === 'commandcode'
+            ? process.env.LOCAL_LMM_URL_JEV_COMMANDCODE_MODEL
+            : process.env.LOCAL_LMM_URL_JEV_OPENROUTER_MODEL,
       });
 
       this.logger.debug(jevResponse);
@@ -456,10 +466,30 @@ successful-HTTP error page.
       openai.apiKey = process.env.COMMAND_CODE_KEY;
     }
 
-    const jevClient = new TypeSafeClient({
-      baseURL: process.env.LOCAL_LMM_URL_JEV ?? '',
-      apiKey: process.env.COMMAND_CODE_KEY ?? '',
-    });
+    console.log('ASHDHDASHIDAOSDHOI');
+    this.logger.debug(
+      process.env.LOCAL_JEV_ROUTER === 'commandcode'
+        ? {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_COMMANDCODE ?? '',
+            apiKey: process.env.COMMAND_CODE_KEY ?? '',
+          }
+        : {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_OPENROUTER ?? '',
+            apiKey: process.env.OPEN_ROUTER_KEY ?? '',
+          },
+    );
+
+    const jevClient = new TypeSafeClient(
+      process.env.LOCAL_JEV_ROUTER === 'commandcode'
+        ? {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_COMMANDCODE ?? '',
+            apiKey: process.env.COMMAND_CODE_KEY ?? '',
+          }
+        : {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_OPENROUTER ?? '',
+            apiKey: process.env.OPEN_ROUTER_KEY ?? '',
+          },
+    );
 
     const questions: Record<string, ReturnType<typeof noul>> = {
       soft404: noul('Has the page loaded but presented a 404 error?', {
@@ -509,7 +539,10 @@ successful-HTTP error page.
         productName: productName,
       },
       questions: questions,
-      model: 'typesafe/jev-1.14.0',
+      model:
+        process.env.LOCAL_JEV_ROUTER === 'commandcode'
+          ? process.env.LOCAL_LMM_URL_JEV_COMMANDCODE_MODEL
+          : process.env.LOCAL_LMM_URL_JEV_OPENROUTER_MODEL,
     });
 
     const threshold = 0.7;
@@ -956,16 +989,26 @@ deck, individual booster, or otherwise conflicts with the target.
 
     let jevResponse: SystemOneResult<JevQuestions>;
 
-    const jevClient = new TypeSafeClient({
-      baseURL: process.env.LOCAL_LMM_URL_JEV ?? '',
-      apiKey: process.env.COMMAND_CODE_KEY ?? '',
-    });
+    const jevClient = new TypeSafeClient(
+      process.env.LOCAL_JEV_ROUTER === 'commandcode'
+        ? {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_COMMANDCODE ?? '',
+            apiKey: process.env.COMMAND_CODE_KEY ?? '',
+          }
+        : {
+            baseURL: process.env.LOCAL_LMM_URL_JEV_OPENROUTER ?? '',
+            apiKey: process.env.OPEN_ROUTER_KEY ?? '',
+          },
+    );
 
     try {
       jevResponse = await jevClient.systemOne({
         state: { product: query, context },
         questions: questions,
-        model: 'typesafe/jev-1.14.0',
+        model:
+          process.env.LOCAL_JEV_ROUTER === 'commandcode'
+            ? process.env.LOCAL_LMM_URL_JEV_COMMANDCODE_MODEL
+            : process.env.LOCAL_LMM_URL_JEV_OPENROUTER_MODEL,
       });
 
       // openAiResponse = await openai.chat.completions.create({
