@@ -65,10 +65,33 @@ export class ProcessService implements OnModuleInit {
     private apiSerice: ApiService,
   ) {}
 
-  async shopifyCollectionsTest(shopDto: ShopDto) {
-    return this.utilService.collectionsTest(
+  async shopifyCollectionsTest(
+    shopDto: ShopDto,
+  ): Promise<{ collections: boolean; cloudflare?: boolean }> {
+    console.log(`cloudflare shopdto: ${shopDto.cloudflare}`);
+    if (shopDto.cloudflare) {
+      const page = await this.browserService.getPageInfo(
+        `${shopDto.protocol}${shopDto.website}collections/all/products.json?limit=250`,
+        false,
+        shopDto.country,
+        shopDto.currency,
+        false,
+      );
+
+      const pageJson = JSON.parse(page.mainText);
+
+      return pageJson.products.length > 0
+        ? { collections: true, cloudflare: true }
+        : { collections: false, cloudflare: true };
+    }
+
+    const result = this.utilService.collectionsTest(
       `${shopDto.protocol}${shopDto.website}`,
     );
+
+    this.logger.log(result);
+
+    return result;
   }
 
   async shopifySearch(shopDto: ShopDto) {

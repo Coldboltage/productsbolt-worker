@@ -19,6 +19,8 @@ import { CreateProcessDto } from 'src/process/dto/create-process.dto.js';
 import { ProductInStockWithAnalysisStripped } from 'src/process/entities/process.entity.js';
 import { connect } from 'puppeteer-real-browser';
 import { XMLParser } from 'fast-xml-parser';
+import * as cheerio from 'cheerio';
+
 const Fuse = require('fuse.js');
 
 interface SitemapCheckSchema {
@@ -264,19 +266,47 @@ export class UtilsService {
     return agent;
   }
 
-  async collectionsTest(websiteUrl: string) {
+  async collectionsTest(
+    websiteUrl: string,
+  ): Promise<{ collections: boolean; cloudflare?: boolean }> {
     const response = await fetch(
       `${websiteUrl}collections/all/products.json?limit=250`,
     );
+
+    const html = await (
+      await fetch(`${websiteUrl}collections/all/products.json?limit=250`)
+    ).text();
+    const $ = cheerio.load(html);
+    const hasShopifyLink =
+      $('link[href^="https://cdn.shopify.com"]').length > 0;
+
+    const looksShopify =
+      response.headers.has('x-shopid') ||
+      response.headers.has('x-shopify-stage') ||
+      response.headers.get('powered-by')?.toLowerCase().includes('shopify') ||
+      hasShopifyLink;
+
+    console.log(`is site shopify: ${looksShopify}`);
+
     const status = response.status;
     this.logger.log({
       status,
       websiteUrl,
     });
     if (status === 200) {
-      return true;
+      return {
+        collections: true,
+      };
+    } else if (status === 429 || status === 403) {
+      return {
+        collections: true,
+        cloudflare: true,
+      };
     } else {
-      return false;
+      return {
+        cloudflare: status === 429 || status === 403,
+        collections: false,
+      };
     }
   }
 

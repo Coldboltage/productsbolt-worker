@@ -66,9 +66,20 @@ export class ProcessController {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${process.env.JWT_TOKEN}`,
           },
-          body: JSON.stringify({ collections: result }),
+          body: JSON.stringify({ collections: result.collections }),
         },
       );
+
+      if (result.cloudflare) {
+        await fetch(`http://${process.env.API_IP}:3000/shop/${shopDto.id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${process.env.JWT_TOKEN}`,
+          },
+          body: JSON.stringify({ cloudflare: result.cloudflare }),
+        });
+      }
       // ACK message on success
       channel.ack(originalMsg);
     } catch (error) {

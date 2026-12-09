@@ -85,8 +85,20 @@ export class BrowserService {
       console.error(`URL ${url} will be blocked by Cloudflare: ${status}`);
       return true;
     }
+
+    // Check headers
+    // const headers = res.headers;
+    // const behindCloudflare =
+    //   headers.get('server')?.toLowerCase() === 'cloudflare' ||
+    //   headers.has('cf-ray');
+
+    // const challenged =
+    //   headers.get('cf-mitigated') === 'challenge' ||
+    //   ([403, 503].includes(res.status) && behindCloudflare);
+
     this.logger.log(`URL ${url} is accessible with status code: ${status}`);
     // Cloudflare or other fetch blocking thing doesn't exist
+
     return false;
   }
 
